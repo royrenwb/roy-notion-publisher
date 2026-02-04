@@ -1,247 +1,247 @@
 # Notion Publisher
 
-One-command publishing tool for Notion content to WeChat Official Account.
+一键从 Notion 发布内容到微信公众号的工具。
 
-## 📦 Overview
+## 📦 关于
 
-Notion Publisher is the final executor in a publishing workflow, designed to publish articles from Notion pages or local Markdown files directly to WeChat Official Account (微信公众号).
+Notion Publisher 是发布流程中的最后执行器，专门用于将 Notion 页面或本地 Markdown 文件直接发布到微信公众号。
 
-## ✨ Features
+## ✨ 功能特性
 
-- **Flexible Input**: Supports publishing from Notion Page ID or local Markdown file
-- **Smart Image Handling**:
-  - Auto-detects image count from Notion pages
-  - Intelligently recommends whether to add AI illustrations
-  - Preserves all existing images in original format
-  - Automatically downloads remote images, uploads local images, and replaces links with WeChat URLs
-- **WeChat Optimized**: Applies clean, readable CSS styles to the output
-- **Digest Support**: Accepts custom digest/summary
+- **灵活的输入方式**：支持从 Notion Page ID 或本地 Markdown 文件发布
+- **智能图片处理**：
+  - 自动检测 Notion 页面中的图片数量
+  - 智能建议是否需要添加 AI 插图
+  - 保留所有现有图片的原始格式
+  - 自动下载远程图片、上传本地图片并替换为微信公众号链接
+- **微信公众号优化**：应用干净、可读性良好的 CSS 样式
+- **摘要支持**：支持自定义文章摘要
 
-## 📋 Dependencies
+## 📋 依赖关系
 
-This tool works as part of a larger publishing workflow. For the complete ABCD workflow (Acquisition → Beautification → Cover → Delivery), you may also need:
+这个工具是完整发布工作流的一部分。为了完成完整的 ABCD 流程（获取 → 配图 → 封面 → 发布），你可能还需要以下技能：
 
-| Skill | Purpose | Link |
+| 技能 | 用途 | 链接 |
 |-------|---------|------|
-| **baoyu-article-illustrator** | Smart article illustration with 20+ styles | [Link to be added] |
-| **baoyu-cover-image** | Cover image generation with 5D customization system | [Link to be added] |
+| **baoyu-article-illustrator** | 智能文章配图，支持 20+ 种风格 | [待添加] |
+| **baoyu-cover-image** | 封面图生成，5D 定制系统 | [待添加] |
 
-**Note**: Notion Publisher can be used independently for the A and D steps, but the B and C steps require the skills above.
+**注意**：Notion Publisher 可以独立使用于 A 和 D 步骤，但 B 和 C 步骤需要上述技能。
 
-## 🚀 Quick Start
+## 🚀 快速开始
 
-### 1. Installation
+### 1. 安装
 
 ```bash
 cd notion-publisher
 npm install
 ```
 
-### 2. Configuration
+### 2. 配置
 
-Create configuration file `~/.config/notion-publisher/config.json`:
+创建配置文件 `~/.config/notion-publisher/config.json`：
 
 ```json
 {
   "notion_key": "ntn_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
   "wechat_appid": "wxXXXXXXXXXXXXXX",
   "wechat_secret": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-  "author": "Your Name"
+  "author": "你的名字"
 }
 ```
 
-**Getting Configuration Info:**
+**获取配置信息**：
 
-- **Notion Key**: Login to Notion → Setting & Members → My connections → Developer integrations → Create integration → Copy Internal Integration Token
-- **WeChat AppID & Secret**: Login to WeChat Official Account Platform → Development → Basic Configuration → Developer ID (AppID) and Developer Password (AppSecret)
+- **Notion Key**：登录 Notion → 设置和成员 → 我的连接 → 开发者集成 → 新建集成 → 复制 Internal Integration Token
+- **WeChat AppID & Secret**：登录微信公众平台 → 开发 → 基本配置 → 开发者ID（AppID）和开发者密码（AppSecret）
 
-### 3. Usage
+### 3. 使用方法
 
-#### From Local File (Recommended)
-
-```bash
-node bin/publish.js ./draft.md cover.png --digest "Summary"
-```
-
-#### From Notion Page ID
+#### 从本地文件发布（推荐）
 
 ```bash
-node bin/publish.js <PAGE_ID> cover.png --digest "Summary"
+node bin/publish.js ./draft.md cover.png --digest "摘要"
 ```
 
-## 📖 Workflow (ABCD)
-
-To publish a high-quality article, follow this sequence:
-
-### 📊 Image Count Check (Smart Decision Point)
-
-When executing Step A, automatically determine whether to proceed to Step B:
-
-| Image Count | Recommendation | Action |
-|-------------|---------------|--------|
-| **0-2** | ⚠️ Insufficient | Proceed to B (add 2-4 illustrations) |
-| **3-5** | 🔶 Moderate | Ask user: "Add more illustrations? (yes/no)" |
-| **6-10** | 🟡 Balanced | Ask user: "Enhance with AI illustrations? (yes/no)" |
-| **11+** | ✅ Sufficient | Skip B, proceed to C (cover only) |
-
-**Important**:
-- Always report image count to user: "Article contains X images"
-- Wait for user confirmation when image count is 3-10
-- Auto-skip when image count > 10 (inform user of decision)
-
-### A - Acquisition (拉取)
-
-Fetch the content.
-- If from Notion: Fetch via Notion API, preserving **all existing images**
-- Use `jq` or API helper to convert Notion blocks to Markdown
-- **Critical**: Auto-detect and count all images in the page
-- Export to: `notion-publish-workspace/draft.md`
-- **Report to user**: "Article contains X images"
-- **Goal**: Get a local `draft.md` file that we can edit, with all image links preserved
-
-After fetching content, intelligently suggest next steps based on image count:
-- **Images < 3**: Strongly recommend → Proceed to B (Beautification needed)
-- **Images 3-10**: Ask user → "Article has moderate images (X). Add more illustrations? (yes/no)"
-- **Images > 10**: Suggest → Skip to C (Cover) - ample images present
-
-### B - Beautification (配图)
-
-**Conditional Step**: Based on image count and user feedback from Step A.
-1. **Decision logic** (from Step A recommendations):
-   - If images < 3: Always proceed
-   - If images 3-10: Proceed only if user confirms
-   - If images > 10: Skip (proceed to C)
-2. Analyze `draft.md` for key sections needing visuals.
-3. Call **`baoyu-article-illustrator`** skill:
-   - Identify insertion points.
-   - Generate high-quality illustrations.
-   - Illustrations are saved to: `illustrations/{topic-slug}/illustration-*.png`
-   - **Edit `draft.md`** to insert images using **absolute paths**: `![Alt text](/Users/roy/clawd/illustrations/{topic-slug}/illustration-1.png)`.
-4. **Update draft with new illustrations** while preserving existing images.
-
-### C - Cover (封面)
-
-**Mandatory**: WeChat articles need a **2.35:1** cover (cinematic aspect ratio).
-1. Analyze title and content.
-2. Call **`baoyu-cover-image`** skill:
-   - **Aspect ratio**: Must be **2.35:1** (e.g., 2350×1000, 1880×800)
-   - Prompt: "High quality, cinematic, 2.35:1, [Topic]..."
-   - Cover is saved to: `cover-image/{topic-slug}/cover.png`
-   - Note the **absolute path** for Step D
-
-### D - Delivery (发布)
-
-Execute the publisher script with the prepared assets.
+#### 从 Notion 页面 ID 发布
 
 ```bash
-# Use absolute paths for images
-node bin/publish.js notion-publish-workspace/draft.md /Users/roy/clawd/cover-image/{topic-slug}/cover.png --digest "Summary"
+node bin/publish.js <PAGE_ID> cover.png --digest "摘要"
 ```
 
-**Important**:
-- Draft file should be in `notion-publish-workspace/`
-- Images in draft should use **absolute paths**
-- Cover image path should be **absolute**
+## 📖 工作流程（ABCD）
 
-## 📂 Directory Structure
+发布高质量文章，请按照以下顺序执行：
+
+### 📊 图片数量检查（智能决策点）
+
+执行 A 步骤时，自动判断是否需要进入 B 步骤：
+
+| 图片数量 | 建议 | 操作 |
+|---------|------|------|
+| **0-2 张** | ⚠️ 不足 | 执行 B（添加 2-4 张插图） |
+| **3-5 张** | 🔶 中等 | 询问用户："添加更多插图？（是/否）" |
+| **6-10 张** | 🟡 平衡 | 询问用户："使用 AI 插图增强？（是/否）" |
+| **11+ 张** | ✅ 充足 | 跳过 B，进入 C（仅生成封面） |
+
+**重要**：
+- 总是向用户报告图片数量："文章包含 X 张图片"
+- 图片数量为 3-10 时，等待用户确认
+- 图片数量 >10 时，自动跳过 B 步骤并通知用户
+
+### A - 获取（拉取）
+
+获取内容。
+- 如果从 Notion：通过 Notion API 获取，**保留所有现有图片**
+- 使用 `jq` 或 API 辅助工具将 Notion blocks 转换为 Markdown
+- **关键**：自动检测并统计页面中的所有图片
+- 导出到：`notion-publish-workspace/draft.md`
+- **向用户报告**："文章包含 X 张图片"
+- **目标**：获得一个可编辑的本地 `draft.md` 文件，保留所有图片链接（使用 `![描述](<url>)` 格式）
+
+获取内容后，根据图片数量智能建议下一步操作：
+- **图片 < 3**：强烈建议 → 执行 B（需要配图）
+- **图片 3-10**：询问用户 → "文章有适量图片（X张）。添加更多插图？（是/否）"
+- **图片 > 10**：建议 → 跳到 C（封面）- 图片充足，配图可选
+
+### B - 配图（Beautification）
+
+**条件步骤**：基于 A 步骤的图片数量和用户反馈。
+1. **决策逻辑**（来自 A 步骤的建议）：
+   - 如果图片 < 3：总是执行
+   - 如果图片 3-10：仅当用户确认时执行
+   - 如果图片 > 10：跳过（进入 C）
+2. 分析 `draft.md` 找出需要视觉辅助的关键部分。
+3. 调用 **`baoyu-article-illustrator`** 技能：
+   - 识别插入点。
+   - 生成高质量插图。
+   - 插图保存到：`illustrations/{topic-slug}/illustration-*.png`
+   - **编辑 `draft.md`** 插入图片，使用**绝对路径**：`![Alt text](/Users/roy/clawd/illustrations/{topic-slug}/illustration-1.png)`。
+4. **更新草稿并保留现有图片**。
+
+### C - 封面（Cover）
+
+**必需步骤**：微信公众号文章需要 **2.35:1** 的封面（电影宽高比）。
+1. 分析标题和内容。
+2. 调用 **`baoyu-cover-image`** 技能：
+   - **宽高比**：必须是 **2.35:1**（例如：2350×1000, 1880×800）
+   - 提示："High quality, cinematic, 2.35:1, [主题]..."
+   - 封面保存到：`cover-image/{topic-slug}/cover.png`
+   - 记录 D 步骤所需的**绝对路径**
+
+### D - 发布（Delivery）
+
+使用准备好的素材执行发布脚本。
+
+```bash
+# 图片使用绝对路径
+node bin/publish.js notion-publish-workspace/draft.md /Users/roy/clawd/cover-image/{topic-slug}/cover.png --digest "摘要"
+```
+
+**重要**：
+- 草稿文件应该在 `notion-publish-workspace/` 中
+- 草稿中的图片应使用**绝对路径**
+- 封面图片路径应使用**绝对路径**
+
+## 📂 目录结构
 
 ```
 notion-publisher/
 ├── bin/
-│   ├── publish.js         # Main publishing script
-│   ├── fetch.js           # Notion content fetcher
-│   ├── search.js          # Notion search
-│   ├── debug_blocks.js   # Debug tool
-│   └── debug_html.js     # Debug tool
+│   ├── publish.js         # 主发布脚本
+│   ├── fetch.js           # Notion 内容获取
+│   ├── search.js          # Notion 搜索
+│   ├── debug_blocks.js   # 调试工具
+│   └── debug_html.js     # 调试工具
 ├── package.json
-├── SKILL.md              # Detailed documentation
-└── README.md              # This file
+├── SKILL.md              # 详细文档
+└── README.md              # 本文件
 ```
 
-## 🛠️ Available Scripts
+## 🛠️ 可用脚本
 
-| Script | Description | Usage |
-|--------|-------------|-------|
-| `bin/publish.js` | Main publishing script | `node bin/publish.js <draft_or_id> <cover.png>` |
-| `bin/fetch.js` | Fetch Notion content | `node bin/fetch.js <PAGE_ID> > draft.md` |
-| `bin/search.js` | Search Notion pages | `node bin/search.js <query>` |
-| `bin/debug_blocks.js` | Debug Notion blocks | `node bin/debug_blocks.js <PAGE_ID>` |
-| `bin/debug_html.js` | Debug HTML output | `node bin/debug_html.js <draft.md>` |
+| 脚本 | 描述 | 用法 |
+|------|------|------|
+| `bin/publish.js` | 主发布脚本 | `node bin/publish.js <draft或ID> <cover.png>` |
+| `bin/fetch.js` | 获取 Notion 内容 | `node bin/fetch.js <PAGE_ID> > draft.md` |
+| `bin/search.js` | 搜索 Notion 页面 | `node bin/search.js <query>` |
+| `bin/debug_blocks.js` | 调试 Notion blocks | `node bin/debug_blocks.js <PAGE_ID>` |
+| `bin/debug_html.js` | 调试 HTML 输出 | `node bin/debug_html.js <draft.md>` |
 
-## ⚙️ Configuration
+## ⚙️ 配置
 
-### Notion API Version
+### Notion API 版本
 
-Uses Notion API version `2025-09-03` (latest).
+使用 Notion API 版本 `2025-09-03`（最新版本）。
 
-### WeChat Requirements
+### 微信公众号要求
 
-- **Account Type**: Must be a verified service account (已认证服务号)
-- **IP Whitelist**: Required. Add your server IP(s) to WeChat Official Account Platform → Development → Basic Configuration → IP Whitelist
+- **账号类型**：必须是已认证服务号
+- **IP 白名单**：必须。将服务器 IP 添加到微信公众平台 → 开发 → 基本配置 → IP 白名单
 
-**Common IPs (check with `curl ifconfig.me`):**
+**常用 IP（用 `curl ifconfig.me` 检查）**：
 - `13.192.166.27`
 - `113.104.240.140`
 
-## 🔧 Troubleshooting
+## 🔧 故障排查
 
-### Issue: Notion API call failed
+### 问题：Notion API 调用失败
 
-**Solution:**
-- Check if `notion_key` is correct
-- Confirm Notion integration is added to the page (Page → ... → Connections → your integration)
-- Check network connection
+**解决方案**：
+- 检查 `notion_key` 是否正确
+- 确认 Notion 集成已添加到页面（页面 → ... → 连接 → 你的集成）
+- 检查网络连接
 
-### Issue: WeChat API call failed
+### 问题：微信 API 调用失败
 
-**Solution:**
-- Check if `wechat_appid` and `wechat_secret` are correct
-- Confirm IP address is in whitelist (error code 40164)
-- Check account type (must be verified service account)
+**解决方案**：
+- 检查 `wechat_appid` 和 `wechat_secret` 是否正确
+- 确认 IP 地址在白名单中（错误代码 40164）
+- 检查账号类型（必须是已认证服务号）
 
-### Issue: Image upload failed
+### 问题：图片上传失败
 
-**Solution:**
-- Check image size (WeChat limit: max 5MB)
-- Confirm image format (jpg, png, gif supported)
-- Check network connection
+**解决方案**：
+- 检查图片大小（微信限制：最大 5MB）
+- 确认图片格式（支持 jpg, png, gif）
+- 检查网络连接
 
-## 📝 Notes
+## 📝 注意事项
 
-- **Image Paths**: Use absolute paths when publishing (e.g., `/Users/roy/clawd/cover-image/{topic}/cover.png`)
-- **Cover Aspect Ratio**: Must be 2.35:1 for WeChat (e.g., 2350×1000)
-- **Image Count**: Check before adding decorations (smart decision at Step A)
-- **Digest Limit**: Max 120 characters
-- **API Rate Limits**: Be aware of Notion and WeChat API rate limits
+- **图片路径**：发布时使用绝对路径（如 `/Users/roy/clawd/cover-image/{topic}/cover.png`）
+- **封面宽高比**：微信必须为 2.35:1（如 2350×1000）
+- **图片数量**：添加装饰前检查（A 步骤智能决策）
+- **摘要限制**：最多 120 字符
+- **API 频率限制**：注意 Notion 和微信 API 的调用频率限制
 
-## 🤝 Contributing
+## 🤝 贡献
 
-Welcome to submit issues and pull requests!
+欢迎提交 Issue 和 Pull Request！
 
-## 📄 License
+## 📄 许可证
 
 MIT License
 
-## 🔗 Related Links
+## 🔗 相关链接
 
-- [Notion API Documentation](https://developers.notion.com/)
-- [WeChat Official Account Development Docs](https://developers.weixin.qq.com/doc/offiaccount/Getting_Started/Overview.html)
-- [Clawdbot Documentation](https://docs.clawd.bot)
+- [Notion API 文档](https://developers.notion.com/)
+- [微信公众平台开发文档](https://developers.weixin.qq.com/doc/offiaccount/Getting_Started/Overview.html)
+- [Clawdbot 文档](https://docs.clawd.bot)
 
-## 💡 Usage Tips
+## 💡 使用技巧
 
-1. **Batch Processing**: Create scripts to process multiple articles
-2. **Templates**: Create style templates for different content types
-3. **Version Management**: Use Notion's version history feature
-4. **Preview**: Use WeChat's draft box feature for previewing before publishing
+1. **批量处理**：创建脚本批量处理多篇文章
+2. **模板化**：为不同类型的内容创建风格模板
+3. **版本管理**：使用 Notion 的版本历史功能
+4. **预览**：使用微信草稿箱功能在发布前预览
 
 ---
 
-## 📦 Complete Publishing Suite
+## 📦 完整发布套件
 
-For the complete ABCD publishing workflow including illustration generation and cover creation, see:
+对于包含插图生成和封面创建的完整 ABCD 发布工作流，请查看：
 
-- **[Notion2wechatMP](https://github.com/royrenwb/Notion2wechatMP)** - Full publishing suite with all dependencies
-  - Notion Publisher (Step A & D)
-  - baoyu-article-illustrator (Step B)
-  - baoyu-cover-image (Step C)
+- **[Notion2wechatMP](https://github.com/royrenwb/Notion2wechatMP)** - 包含所有依赖的完整发布套件
+  - Notion Publisher（步骤 A 和 D）
+  - baoyu-article-illustrator（步骤 B）
+  - baoyu-cover-image（步骤 C）
